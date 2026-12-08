@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JSONGrid Side-by-Side Viewer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #eef2f6;
+            color: #1e293b;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Toolbar */
+        header {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+            .brand span {
+                background: #3b82f6;
+                color: white;
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-size: 0.85rem;
+            }
+
+        .toolbar {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border: none;
+            padding: 0.4rem 0.85rem;
+            border-radius: 4px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+            .btn:hover {
+                background-color: #2563eb;
+            }
+
+        .btn-dark {
+            background-color: #334155;
+            color: #e2e8f0;
+        }
+
+            .btn-dark:hover {
+                background-color: #475569;
+            }
+
+        .btn-danger {
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+
+            .btn-danger:hover {
+                background-color: #b91c1c;
+            }
+
+        /* Split Workspace with Center Action Column */
+        .split-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            padding: 0.75rem;
+            gap: 0.75rem;
+            align-items: stretch;
+        }
+
+        .pane {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            min-width: 0;
+            transition: flex 0.2s ease, opacity 0.15s ease;
+        }
+
+        .pane.pane-hidden {
+            display: none;
+        }
+
+        .pane.pane-full {
+            flex: 1 1 100%;
+        }
+
+        /* Center Action Bar Between Panes */
+        .center-controls {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0 0.25rem;
+            flex-shrink: 0;
+        }
+
+        .center-controls.pane-hidden {
+            display: none;
+        }
+
+        .btn-convert {
+            background-color: #16a34a;
+            color: #ffffff;
+            border: none;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(22, 163, 74, 0.3);
+            transition: transform 0.1s, background-color 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+            .btn-convert:hover {
+                background-color: #15803d;
+                transform: translateY(-1px);
+            }
+
+            .btn-convert:active {
+                transform: translateY(0);
+            }
+
+            .btn-convert .arrow {
+                font-size: 1.2rem;
+                line-height: 1;
+            }
+
+        .pane-header {
+            background-color: #f8fafc;
+            padding: 0.5rem 0.85rem;
+            border-bottom: 1px solid #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            gap: 0.5rem;
+        }
+
+        .pane-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+        }
+
+        .pane-header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-shrink: 0;
+        }
+
+        .btn-pane {
+            background-color: #e2e8f0;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: none;
+            letter-spacing: 0;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+            .btn-pane:hover {
+                background-color: #cbd5e1;
+            }
+
+            .btn-pane.active {
+                background-color: #3b82f6;
+                border-color: #2563eb;
+                color: #ffffff;
+            }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            border: none;
+            padding: 0.85rem;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .error-msg {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border-top: 1px solid #fecaca;
+            padding: 0.6rem 0.85rem;
+            font-size: 0.82rem;
+            display: none;
+            font-weight: 500;
+        }
+
+        .grid-viewport {
+            flex: 1;
+            overflow: auto;
+            padding: 0.75rem;
+            background-color: #ffffff;
+        }
+
+        .placeholder-box {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            gap: 0.5rem;
+            padding: 1rem;
+        }
+
+        /* Nested Table Styling */
+        .jg-table {
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            width: auto;
+            min-width: 100%;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+        }
+
+            .jg-table th {
+                background-color: #f1f5f9;
+                color: #334155;
+                font-weight: 600;
+                text-align: left;
+                padding: 6px 10px;
+                border: 1px solid #cbd5e1;
+                white-space: nowrap;
+                position: sticky;
+                top: 0;
+                z-index: 2;
+            }
+
+            .jg-table td {
+                padding: 6px 10px;
+                border: 1px solid #cbd5e1;
+                vertical-align: top;
+                color: #1e293b;
+            }
+
+            .jg-table > tbody > tr:nth-child(even) {
+                background-color: #f8fafc;
+            }
+
+            .jg-table > tbody > tr:hover {
+                background-color: #eff6ff;
+            }
+
+        .jg-kv-key {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #334155;
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .jg-index {
+            background-color: #f1f5f9;
+            color: #64748b;
+            font-weight: 600;
+            text-align: center;
+            width: 36px;
+            user-select: none;
+        }
+
+        .val-string {
+            color: #15803d;
+            word-break: break-word;
+        }
+
+        .val-number {
+            color: #1d4ed8;
+            font-family: "Consolas", monospace;
+        }
+
+        .val-boolean {
+            color: #7e22ce;
+            font-weight: 600;
+            font-family: "Consolas", monospace;
+        }
+
+        .val-null {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        .val-empty {
+            color: #94a3b8;
+            font-size: 0.82rem;
+        }
+
+        .nested-wrapper {
+            display: inline-block;
+            min-width: 100%;
+        }
+
+        .toggle-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background-color: #e2e8f0;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            padding: 2px 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 4px;
+        }
+
+            .toggle-badge:hover {
+                background-color: #cbd5e1;
+            }
+
+        .nested-content {
+            margin-top: 2px;
+        }
+
+            .nested-content.collapsed {
+                display: none;
+            }
+
+        @media (max-width: 768px) {
+            .split-container {
+                flex-direction: column;
+            }
+
+            .center-controls {
+                flex-direction: row;
+                padding: 0.25rem 0;
+            }
+
+            .btn-convert {
+                flex-direction: row;
+                width: 100%;
+                justify-content: center;
+            }
+
+                .btn-convert .arrow {
+                    transform: rotate(90deg);
+                }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <span>{}</span> JSONGrid Viewer
+        </div>
+        <div class="toolbar">
+            <label for="fileUpload" class="btn">Open JSON File</label>
+            <input type="file" id="fileUpload" accept=".json,application/json,text/plain" />
+            <button class="btn btn-dark" id="pasteBtn">Paste</button>
+            <button class="btn btn-dark" id="formatBtn">Format</button>
+            <button class="btn btn-dark" id="minifyBtn">Minify</button>
+            <button class="btn btn-dark" id="expandAllBtn">Expand All</button>
+            <button class="btn btn-dark" id="collapseAllBtn">Collapse All</button>
+            <button class="btn btn-danger" id="clearBtn">Clear</button>
+        </div>
+    </header>
+
+    <main class="split-container" id="splitContainer">
+        <!-- Left Pane: Raw JSON -->
+        <section class="pane" id="jsonPane">
+            <div class="pane-header">
+                <div class="pane-header-left">
+                    <span>Raw JSON</span>
+                    <span id="statusText">Ready</span>
+                </div>
+                <div class="pane-header-right">
+                    <button type="button" class="btn-pane" id="expandJsonBtn" title="Expand JSON area to full width">Expand</button>
+                    <button type="button" class="btn-pane" id="collapseJsonBtn" title="Collapse JSON area" hidden>Collapse</button>
+                </div>
+            </div>
+            <textarea id="jsonEditor" spellcheck="false" placeholder="Paste your JSON here or click 'Open JSON File'..."></textarea>
+            <div class="error-msg" id="errorBox"></div>
+        </section>
+
+        <!-- Center Button Between Both Panes -->
+        <div class="center-controls" id="centerControls">
+            <button class="btn-convert" id="generateGridBtn" title="Convert JSON to Grid">
+                <span class="arrow">➔</span>
+                <span>View Grid</span>
+            </button>
+        </div>
+
+        <!-- Right Pane: Nested JSONGrid -->
+        <section class="pane" id="gridPane">
+            <div class="pane-header">
+                <div class="pane-header-left">
+                    <span>Grid View</span>
+                    <span id="metaStats">Waiting...</span>
+                </div>
+                <div class="pane-header-right">
+                    <button type="button" class="btn-pane" id="expandGridBtn" title="Expand grid area to full width">Expand</button>
+                    <button type="button" class="btn-pane" id="collapseGridBtn" title="Collapse grid area" hidden>Collapse</button>
+                </div>
+            </div>
+            <div class="grid-viewport" id="gridRoot">
+                <div class="placeholder-box">
+                    <strong>Grid is empty</strong>
+                    <span>Paste or upload JSON on the left, then click <b>"View Grid ➔"</b> in the middle.</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+            const jsonEditor = document.getElementById("jsonEditor");
+            const gridRoot = document.getElementById("gridRoot");
+            const errorBox = document.getElementById("errorBox");
+            const statusText = document.getElementById("statusText");
+            const metaStats = document.getElementById("metaStats");
+            const fileUpload = document.getElementById("fileUpload");
+            const generateGridBtn = document.getElementById("generateGridBtn");
+            const jsonPane = document.getElementById("jsonPane");
+            const gridPane = document.getElementById("gridPane");
+            const centerControls = document.getElementById("centerControls");
+            const expandJsonBtn = document.getElementById("expandJsonBtn");
+            const collapseJsonBtn = document.getElementById("collapseJsonBtn");
+            const expandGridBtn = document.getElementById("expandGridBtn");
+            const collapseGridBtn = document.getElementById("collapseGridBtn");
+
+            let layoutMode = "split"; // "split" | "json" | "grid"
+
+            function applyLayout(mode) {
+                layoutMode = mode;
+                jsonPane.classList.remove("pane-hidden", "pane-full");
+                gridPane.classList.remove("pane-hidden", "pane-full");
+                centerControls.classList.remove("pane-hidden");
+
+                expandJsonBtn.hidden = false;
+                collapseJsonBtn.hidden = true;
+                expandGridBtn.hidden = false;
+                collapseGridBtn.hidden = true;
+                expandJsonBtn.classList.remove("active");
+                expandGridBtn.classList.remove("active");
+
+                if (mode === "json") {
+                    gridPane.classList.add("pane-hidden");
+                    centerControls.classList.add("pane-hidden");
+                    jsonPane.classList.add("pane-full");
+                    expandJsonBtn.hidden = true;
+                    collapseJsonBtn.hidden = false;
+                    expandJsonBtn.classList.add("active");
+                } else if (mode === "grid") {
+                    jsonPane.classList.add("pane-hidden");
+                    centerControls.classList.add("pane-hidden");
+                    gridPane.classList.add("pane-full");
+                    expandGridBtn.hidden = true;
+                    collapseGridBtn.hidden = false;
+                    expandGridBtn.classList.add("active");
+                }
+            }
+
+            expandJsonBtn.addEventListener("click", () => applyLayout("json"));
+            collapseJsonBtn.addEventListener("click", () => applyLayout("split"));
+            expandGridBtn.addEventListener("click", () => applyLayout("grid"));
+            collapseGridBtn.addEventListener("click", () => applyLayout("split"));
+
+            // Pre-fill sample JSON on left (Grid stays empty until button click)
+            const defaultJson = {
+              "company": "TechNova Solutions",
+              "location": {
+                "city": "Gurugram",
+                "sector": 24,
+                "remoteFriendly": true
+              },
+              "departments": [
+                {
+                  "id": "ENG-01",
+                  "name": "Engineering",
+                  "lead": "Aarav Sharma",
+                  "members": [
+                    { "name": "Priya Patel", "role": "Frontend", "active": true },
+                    { "name": "Rohan Verma", "role": "Backend", "active": true }
+                  ]
+                },
+                {
+"id": "DES-02",
+"name": "Product Design",
+"lead": "Ananya Gupta",
+"members": [
+{ "name": "Kabir Singh", "role": "UI/UX", "active": false }
+]
+}
+]
+};
+jsonEditor.value = JSON.stringify(defaultJson, null, 2);
+// Main Action: Populate Grid ONLY when center button is clicked
+generateGridBtn.addEventListener("click", updateGrid);
+// Indicate pending changes when user types or pastes
+jsonEditor.addEventListener("input", () => {
+statusText.textContent = "Modified (Click View Grid)";
+statusText.style.color = "#d97706";
+});
+// File Upload (Loads into left editor, waits for button click)
+fileUpload.addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (event) => {
+jsonEditor.value = event.target.result;
+statusText.textContent = "File Loaded (Click View Grid)";
+statusText.style.color = "#2563eb";
+errorBox.style.display = "none";
+fileUpload.value = "";
+};
+reader.readAsText(file);
+});
+// Paste Button
+document.getElementById("pasteBtn").addEventListener("click", async () => {
+try {
+const text = await navigator.clipboard.readText();
+jsonEditor.value = text;
+statusText.textContent = "Pasted (Click View Grid)";
+statusText.style.color = "#2563eb";
+errorBox.style.display = "none";
+} catch (err) {
+alert("Click inside the left editor and press Ctrl+V (or Cmd+V) to paste.");
+}
+});
+// Clear Both Sides
+document.getElementById("clearBtn").addEventListener("click", () => {
+jsonEditor.value = "";
+errorBox.style.display = "none";
+statusText.textContent = "Empty";
+statusText.style.color = "#64748b";
+metaStats.textContent = "Waiting...";
+gridRoot.innerHTML = `<div class="placeholder-box"><strong>Grid is empty</strong><span>Paste or upload JSON on the left, then click <b>"View Grid ➔"</b> in the middle.</span></div>`;
+                jsonEditor.focus();
+            });
+
+            // Format & Minify buttons
+            document.getElementById("formatBtn").addEventListener("click", () => {
+                try {
+                    const obj = JSON.parse(cleanJsonText(jsonEditor.value));
+                    jsonEditor.value = JSON.stringify(obj, null, 2);
+                    errorBox.style.display = "none";
+                } catch (err) {
+                    showError(err.message);
+                }
+            });
+
+            document.getElementById("minifyBtn").addEventListener("click", () => {
+                try {
+                    const obj = JSON.parse(cleanJsonText(jsonEditor.value));
+                    jsonEditor.value = JSON.stringify(obj);
+                    errorBox.style.display = "none";
+                } catch (err) {
+                    showError(err.message);
+                }
+            });
+
+            // Expand / Collapse all nested sub-grids
+            document.getElementById("expandAllBtn").addEventListener("click", () => {
+                document.querySelectorAll(".nested-content").forEach(el => el.classList.remove("collapsed"));
+                document.querySelectorAll(".toggle-badge").forEach(btn => {
+                    btn.textContent = btn.textContent.replace("▶", "▼");
+                });
+            });
+
+            document.getElementById("collapseAllBtn").addEventListener("click", () => {
+                document.querySelectorAll(".nested-content").forEach(el => el.classList.add("collapsed"));
+                document.querySelectorAll(".toggle-badge").forEach(btn => {
+                    btn.textContent = btn.textContent.replace("▼", "▶");
+                });
+            });
+
+            function cleanJsonText(str) {
+                return str
+                    .replace(/^\uFEFF/, "")
+                    .replace(/\u00A0/g, " ")
+                    .trim();
+            }
+
+            function showError(msg) {
+                errorBox.textContent = `Invalid JSON: ${msg}`;
+                errorBox.style.display = "block";
+                statusText.textContent = "Syntax Error";
+                statusText.style.color = "#b91c1c";
+            }
+
+            function updateGrid() {
+                const raw = cleanJsonText(jsonEditor.value);
+                if (!raw) {
+                    showError("Please paste or upload JSON data first.");
+                    return;
+                }
+                try {
+                    let parsed = JSON.parse(raw);
+                    // Handle double-encoded JSON strings
+                    if (typeof parsed === "string") {
+                        try {
+                            const inner = JSON.parse(parsed);
+                            if (typeof inner === "object" && inner !== null) {
+                                parsed = inner;
+                            }
+                        } catch (e) { /* keep outer string */ }
+                    }
+                    errorBox.style.display = "none";
+                    statusText.textContent = "Valid JSON";
+                    statusText.style.color = "#15803d";
+                    gridRoot.innerHTML = "";
+                    gridRoot.appendChild(buildNode(parsed, true));
+                    const isArr = Array.isArray(parsed);
+                    metaStats.textContent = isArr
+                        ? `Array [${parsed.length} items]`
+                        : typeof parsed === "object" && parsed !== null
+                            ? `Object {${Object.keys(parsed).length} keys}`
+                            : typeof parsed;
+                } catch (err) {
+                    showError(err.message);
+                }
+            }
+
+            function buildNode(data, isRoot = false) {
+                if (data === null) {
+                    const span = document.createElement("span");
+                    span.className = "val-null";
+                    span.textContent = "null";
+                    return span;
+                }
+                if (typeof data !== "object") {
+                    const span = document.createElement("span");
+                    if (typeof data === "string") {
+                        span.className = "val-string";
+                        span.textContent = data;
+                    } else if (typeof data === "number") {
+                        span.className = "val-number";
+                        span.textContent = data;
+                    } else if (typeof data === "boolean") {
+                        span.className = "val-boolean";
+                        span.textContent = data.toString();
+                    }
+                    return span;
+                }
+                if (Array.isArray(data)) {
+                    if (data.length === 0) {
+                        const span = document.createElement("span");
+                        span.className = "val-empty";
+                        span.textContent = "[] (Empty Array)";
+                        return span;
+                    }
+                    const table = document.createElement("table");
+                    table.className = "jg-table";
+                    const allObjects = data.every(item => typeof item === "object" && item !== null && !Array.isArray(item));
+                    if (allObjects) {
+                        const keys = Array.from(new Set(data.flatMap(obj => Object.keys(obj))));
+                        const thead = document.createElement("thead");
+                        const headRow = document.createElement("tr");
+                        const indexTh = document.createElement("th");
+                        indexTh.className = "jg-index";
+                        indexTh.textContent = "#";
+                        headRow.appendChild(indexTh);
+                        keys.forEach(key => {
+                            const th = document.createElement("th");
+                            th.textContent = key;
+                            headRow.appendChild(th);
+                        });
+                        thead.appendChild(headRow);
+                        table.appendChild(thead);
+                        const tbody = document.createElement("tbody");
+                        data.forEach((item, idx) => {
+                            const tr = document.createElement("tr");
+                            const idxTd = document.createElement("td");
+                            idxTd.className = "jg-index";
+                            idxTd.textContent = idx + 1;
+                            tr.appendChild(idxTd);
+                            keys.forEach(key => {
+                                const td = document.createElement("td");
+                                if (key in item) {
+                                    td.appendChild(buildNode(item[key], false));
+                                } else {
+                                    td.innerHTML = `<span class="val-empty">-</span>`;
+                                }
+                                tr.appendChild(td);
+                            });
+                            tbody.appendChild(tr);
+                        });
+                        table.appendChild(tbody);
+                    } else {
+                        const tbody = document.createElement("tbody");
+                        data.forEach((item, idx) => {
+                            const tr = document.createElement("tr");
+                            const idxTd = document.createElement("td");
+                            idxTd.className = "jg-index";
+                            idxTd.textContent = idx;
+                            tr.appendChild(idxTd);
+                            const valTd = document.createElement("td");
+                            valTd.appendChild(buildNode(item, false));
+                            tr.appendChild(valTd);
+                            tbody.appendChild(tr);
+                        });
+                        table.appendChild(tbody);
+                    }
+                    return isRoot ? table : wrapCollapsible(table, `Array [${data.length}]`);
+                }
+                const entries = Object.entries(data);
+                if (entries.length === 0) {
+                    const span = document.createElement("span");
+                    span.className = "val-empty";
+                    span.textContent = "{} (Empty Object)";
+                    return span;
+                }
+                const table = document.createElement("table");
+                table.className = "jg-table";
+                const tbody = document.createElement("tbody");
+                entries.forEach(([key, val]) => {
+                    const tr = document.createElement("tr");
+                    const keyTd = document.createElement("td");
+                    keyTd.className = "jg-kv-key";
+                    keyTd.textContent = key;
+                    tr.appendChild(keyTd);
+                    const valTd = document.createElement("td");
+                    valTd.appendChild(buildNode(val, false));
+                    tr.appendChild(valTd);
+                    tbody.appendChild(tr);
+                });
+                table.appendChild(tbody);
+                return isRoot ? table : wrapCollapsible(table, `Object {${entries.length}}`);
+            }
+
+            function wrapCollapsible(tableElement, label) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "nested-wrapper";
+                const badge = document.createElement("div");
+                badge.className = "toggle-badge";
+                badge.textContent = `▼ ${label}`;
+                const content = document.createElement("div");
+                content.className = "nested-content";
+                content.appendChild(tableElement);
+                badge.addEventListener("click", () => {
+                    const isCollapsed = content.classList.toggle("collapsed");
+                    badge.textContent = `${isCollapsed ? "▶" : "▼"} ${label}`;
+                });
+                wrapper.appendChild(badge);
+                wrapper.appendChild(content);
+                return wrapper;
+            }
+    </script>
+</body>
+</html>
